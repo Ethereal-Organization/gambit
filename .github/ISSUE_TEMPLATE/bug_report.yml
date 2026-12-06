@@ -1,0 +1,58 @@
+name: Bug report
+description: A crash, a hang, an illegal move, or a protocol mistake.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. A position makes the difference between a bug we
+        can reproduce and a mystery.
+
+  - type: textarea
+    id: position
+    attributes:
+      label: Position
+      description: The FEN, or the full UCI `position` command you sent.
+      render: text
+      placeholder: "position fen 6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
+    validations:
+      required: true
+
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: What did you send after the position?
+      placeholder: "go depth 6"
+    validations:
+      required: true
+
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened
+      description: Include the output or the bestmove, and what you expected instead.
+      render: text
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: How are you running it?
+      options:
+        - Release binary (Linux)
+        - Release binary (macOS)
+        - Release binary (Windows)
+        - Built from source
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `gambit version`, or the release tag.
+      placeholder: "v1.0.0"
+    validations:
+      required: true

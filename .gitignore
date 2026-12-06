@@ -1,0 +1,15 @@
+# build output
+/dist/
+/gambit
+/gambit.exe
+/gambit-*
+
+# go test binaries
+*.test
+*.out
+
+# editor / OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
