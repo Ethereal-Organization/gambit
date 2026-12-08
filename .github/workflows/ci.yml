@@ -34,4 +34,6 @@ jobs:
         run: go test ./... -count=1
 
       - name: Build
-        run: go build -trimpath -o gambit ./cmd/gambit
+        run: |
+          go build -trimpath -o gambit ./cmd/gambit
+          go build -trimpath -o gambitmatch ./cmd/gambitmatch

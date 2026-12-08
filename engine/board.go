@@ -131,6 +131,10 @@ type Position struct {
 	Halfmove int
 	Fullmove int
 	Kings    [2]int
+	// Key is the Zobrist fingerprint of the position. MakeMove keeps it up to
+	// date so the search can index the transposition table without hashing
+	// the whole board at every node.
+	Key uint64
 }
 
 // StartPosition returns the initial position.
@@ -227,6 +231,7 @@ func ParseFEN(fen string) (*Position, error) {
 	if p.Kings[White] < 0 || p.Kings[Black] < 0 {
 		return nil, errors.New("fen: missing a king")
 	}
+	p.Key = p.computeKey()
 	return p, nil
 }
 
@@ -332,6 +337,7 @@ type undo struct {
 	halfmove   int
 	fullmove   int
 	kings      [2]int
+	key        uint64
 }
 
 // MakeMove applies m and returns the state needed by UnmakeMove.
@@ -344,6 +350,7 @@ func (p *Position) MakeMove(m Move) undo {
 		halfmove:   p.Halfmove,
 		fullmove:   p.Fullmove,
 		kings:      p.Kings,
+		key:        p.Key,
 	}
 
 	moving := p.Board[m.From]
@@ -353,15 +360,26 @@ func (p *Position) MakeMove(m Move) undo {
 		dir = -8
 	}
 
+	// Hash out the state that is about to change.
+	k := p.Key
+	if p.Ep >= 0 {
+		k ^= zobrist.ep[p.Ep]
+	}
+	k ^= zobrist.castle[p.Castle]
+	k ^= zobrist.piece[us][moving.Type()][int(m.From)]
+	k ^= zobrist.side
+
 	// Captures, including en passant (where the captured pawn is not on To).
 	if p.Board[m.To] != Empty {
 		u.captured = p.Board[m.To]
 		u.capturedSq = int8(m.To)
+		k ^= zobrist.piece[u.captured.Color()][u.captured.Type()][int(m.To)]
 	} else if moving.Type() == Pawn && int(m.To) == p.Ep {
 		capSq := int(m.To) - dir
 		u.captured = p.Board[capSq]
 		u.capturedSq = int8(capSq)
 		p.Board[capSq] = Empty
+		k ^= zobrist.piece[u.captured.Color()][u.captured.Type()][capSq]
 	}
 
 	p.Board[m.From] = Empty
@@ -369,6 +387,7 @@ func (p *Position) MakeMove(m Move) undo {
 	if moving.Type() == Pawn && (int(m.To)>>3 == 0 || int(m.To)>>3 == 7) {
 		p.Board[m.To] = makePiece(us, m.Promo)
 	}
+	k ^= zobrist.piece[us][p.Board[m.To].Type()][int(m.To)]
 
 	// Move the rook when the king castles.
 	if moving.Type() == King {
@@ -384,6 +403,8 @@ func (p *Position) MakeMove(m Move) undo {
 			}
 			p.Board[to] = p.Board[from]
 			p.Board[from] = Empty
+			k ^= zobrist.piece[us][Rook][from]
+			k ^= zobrist.piece[us][Rook][to]
 		}
 		p.Kings[us] = int(m.To)
 	}
@@ -408,12 +429,16 @@ func (p *Position) MakeMove(m Move) undo {
 	}
 	clearRights(int(m.From))
 	clearRights(int(m.To))
+	k ^= zobrist.castle[p.Castle]
 
 	p.Ep = -1
 	if moving.Type() == Pawn {
 		if diff := int(m.To) - int(m.From); diff == 16 || diff == -16 {
 			p.Ep = (int(m.To) + int(m.From)) / 2
 		}
+	}
+	if p.Ep >= 0 {
+		k ^= zobrist.ep[p.Ep]
 	}
 
 	if moving.Type() == Pawn || u.captured != Empty {
@@ -425,6 +450,7 @@ func (p *Position) MakeMove(m Move) undo {
 		p.Fullmove++
 	}
 	p.Side = p.Side.Other()
+	p.Key = k
 	return u
 }
 
@@ -437,6 +463,7 @@ func (p *Position) UnmakeMove(u undo) {
 	p.Halfmove = u.halfmove
 	p.Fullmove = u.fullmove
 	p.Kings = u.kings
+	p.Key = u.key
 
 	p.Board[m.From] = p.Board[m.To]
 	if m.Promo != NoPiece {

@@ -2,6 +2,11 @@
 /dist/
 /gambit
 /gambit.exe
+/gambitmatch
+/gambitmatch.exe
+
+# downloaded reference engines for gambitmatch
+/.engines/
 /gambit-*
 
 # go test binaries

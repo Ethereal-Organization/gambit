@@ -40,15 +40,19 @@ jobs:
           for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
             os="${target%/*}"
             arch="${target#*/}"
-            out="dist/gambit-${os}-${arch}"
-            if [ "$os" = "windows" ]; then out="${out}.exe"; fi
-            echo "building ${out}"
+            ext=""
+            if [ "$os" = "windows" ]; then ext=".exe"; fi
+            echo "building gambit-${os}-${arch}${ext}"
             CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
               -ldflags "-s -w -X main.version=${VERSION}" \
-              -o "$out" ./cmd/gambit
+              -o "dist/gambit-${os}-${arch}${ext}" ./cmd/gambit
+            # The match runner is useful on its own for measuring engines.
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
+              -ldflags "-s -w" \
+              -o "dist/gambitmatch-${os}-${arch}${ext}" ./cmd/gambitmatch
           done
           cd dist
-          sha256sum gambit-* > checksums.txt
+          sha256sum gambit-* gambitmatch-* > checksums.txt
           cat checksums.txt
 
       - name: Publish
