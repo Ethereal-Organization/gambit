@@ -6,6 +6,8 @@ to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-08
+
 ### Added
 
 - Transposition table keyed by incremental Zobrist hashes, with mate scores
@@ -27,7 +29,7 @@ to follow [Semantic Versioning](https://semver.org/).
   same depth.
 - The README documents the new search and the measurement workflow.
 
-## [1.0.0]
+## [1.0.0] - 2026-12-06
 
 ### Added
 
